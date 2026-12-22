@@ -95,6 +95,15 @@ export class StreaksRepository {
             lastActiveDate: lastActive,
           },
         });
+        if (streak.type === 'daily') {
+          await prisma.user.update({
+            where: { id: streak.userId },
+            data: {
+              currentStreak: streak.current,
+              longestStreak: streak.longest,
+            },
+          }).catch(() => {});
+        }
         return {
           id: updated.id,
           userId: updated.userId,

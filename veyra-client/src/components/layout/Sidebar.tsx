@@ -10,7 +10,6 @@ import {
   CalendarRange,
   Target,
   Calendar,
-  BarChart3,
   History,
   Users,
   Trophy,

@@ -4,11 +4,10 @@
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
-import { PageHeader } from '@/components/layout/PageHeader';
 import { GlassButton } from '@/components/glass/GlassButton';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { useFriendProgress } from '@/features/friends/hooks/useFriends';
-import { Shield, CheckCircle2, Clock, Flame, Zap, Award, ArrowLeft, Lock } from 'lucide-react';
+import { Shield, CheckCircle2, Flame, Zap, ArrowLeft, Lock } from 'lucide-react';
 import type { PrivacyLevel } from '@/features/friends/types';
 
 const PRIVACY_EXPLANATION: Record<

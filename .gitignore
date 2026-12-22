@@ -7,6 +7,7 @@ node_modules/
 # Build & Bundle outputs
 dist/
 dist-ssr/
+dev-dist/
 build/
 out/
 .output/
@@ -14,6 +15,7 @@ out/
 .turbo/
 .vercel/
 *.local
+*.tgz
 
 # Environment Variables & Secrets (NEVER commit actual secret keys or .env files)
 .env*
@@ -40,6 +42,8 @@ data/
 coverage/
 .nyc_output/
 .vitest/
+playwright-report/
+test-results/
 
 # Vite & Bundler Cache
 .vite/
@@ -74,13 +78,17 @@ desktop.ini
 # Logs & Debugging
 logs/
 *.log
+*.pid
+*.seed
+*.pid.lock
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
-firestore-debug.log
-ui-debug.log
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
 
 # Temporary Scratch & Artifact Storage
 .tempmediaStorage/

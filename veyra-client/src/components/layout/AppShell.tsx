@@ -6,6 +6,7 @@ import { MobileNavDrawer } from './MobileNavDrawer';
 import { DeadlinePopup } from '@/features/dashboard/components/DeadlinePopup';
 import { NotificationPopup } from '@/features/notifications/components/NotificationPopup';
 import { InstallAppPrompt } from '@/components/pwa/InstallAppPrompt';
+import { OfflineBanner } from '@/components/common/OfflineBanner';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -30,6 +31,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       <div className="lg:ml-[var(--sidebar-width)] transition-[margin] duration-300 min-h-screen flex flex-col">
         {/* Responsive Header TopBar with Mobile Hamburger Trigger */}
         <TopBar onOpenMobileNav={() => setIsMobileNavOpen(true)} />
+        <OfflineBanner />
 
         {/* Main Accessible Content Landmark */}
         <main

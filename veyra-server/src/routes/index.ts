@@ -18,6 +18,7 @@ import { notificationsRouter } from '../modules/notifications/notifications.rout
 import { analyticsRouter } from '../modules/analytics/analytics.routes.js';
 import { historyRouter } from '../modules/history/history.routes.js';
 import { aiRouter } from '../modules/ai/ai.routes.js';
+import { dashboardRouter } from '../modules/dashboard/dashboard.routes.js';
 
 export function mountRoutes(app: Express): void {
   // Health checks & uptime pings (lightweight, zero DB load, bypasses rate limit)
@@ -55,4 +56,6 @@ export function mountRoutes(app: Express): void {
   app.use(`${prefix}/analytics`, analyticsRouter);
   app.use(`${prefix}/history`, historyRouter);
   app.use(`${prefix}/ai`, aiRouter);
+  app.use(`${prefix}/dashboard`, dashboardRouter);
+  app.use('/api/dashboard', dashboardRouter);
 }

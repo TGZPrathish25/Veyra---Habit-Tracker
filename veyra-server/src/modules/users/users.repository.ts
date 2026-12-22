@@ -12,6 +12,9 @@ export interface UserRecord {
   timezone: string;
   xp: number;
   level: number;
+  currentStreak?: number;
+  longestStreak?: number;
+  streakFreezes?: number;
   createdAt: Date;
   updatedAt: Date;
   settings?: SettingsRecord | null;
@@ -38,6 +41,9 @@ function toUserRecord(u: StoredUser, settings?: StoredSettings | null): UserReco
     timezone: u.timezone,
     xp: u.xp,
     level: u.level,
+    currentStreak: u.currentStreak ?? 0,
+    longestStreak: u.longestStreak ?? 0,
+    streakFreezes: u.streakFreezes ?? 0,
     createdAt: new Date(u.createdAt),
     updatedAt: new Date(u.updatedAt),
     settings: settings || null,

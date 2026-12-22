@@ -2,8 +2,23 @@ import type { Request, Response, NextFunction } from 'express';
 import { UnauthorizedError } from '../lib/errors.js';
 import { verifyFirebaseToken } from '../config/firebase.js';
 import { verifySessionToken, SESSION_COOKIE_NAME } from '../lib/session.js';
-import { usersRepository } from '../modules/users/users.repository.js';
+import { usersRepository, type UserRecord } from '../modules/users/users.repository.js';
 import { DEFAULT_TIMEZONE } from '../lib/time.js';
+import { TtlLruCache } from '../lib/lruCache.js';
+
+const AUTH_CACHE_TTL_MS = 5 * 60 * 1000;
+const uidUserCache = new TtlLruCache<string, UserRecord>(1000, AUTH_CACHE_TTL_MS);
+const idUserCache = new TtlLruCache<string, UserRecord>(1000, AUTH_CACHE_TTL_MS);
+
+function cacheUser(user: UserRecord): void {
+  uidUserCache.set(user.firebaseUid, user);
+  idUserCache.set(user.id, user);
+}
+
+export function invalidateUserAuthCache(firebaseUid?: string, userId?: string): void {
+  if (firebaseUid) uidUserCache.delete(firebaseUid);
+  if (userId) idUserCache.delete(userId);
+}
 
 export const authenticate = async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -27,9 +42,13 @@ export const authenticate = async (req: Request, _res: Response, next: NextFunct
     // A. Check if it's a 30-day persistent session token
     const session = verifySessionToken(token);
     if (session) {
-      let user = await usersRepository.findById(session.userId);
+      let user: UserRecord | null | undefined = idUserCache.get(session.userId);
       if (!user) {
-        user = await usersRepository.findByFirebaseUid(session.firebaseUid);
+        user = await usersRepository.findById(session.userId);
+        if (!user) {
+          user = await usersRepository.findByFirebaseUid(session.firebaseUid);
+        }
+        if (user) cacheUser(user);
       }
       if (!user) {
         throw new UnauthorizedError('User session expired or user not found');
@@ -54,22 +73,27 @@ export const authenticate = async (req: Request, _res: Response, next: NextFunct
     const decoded = await verifyFirebaseToken(token);
     req.firebaseUid = decoded.uid;
 
-    // Look up or auto-provision user in repository
-    let user = await usersRepository.findByFirebaseUid(decoded.uid);
+    // Look up in 5-min LRU cache first, then repository
+    let user: UserRecord | null | undefined = uidUserCache.get(decoded.uid);
+    if (!user) {
+      user = await usersRepository.findByFirebaseUid(decoded.uid);
 
-    if (!user && decoded.email) {
-      const baseUsername = decoded.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '');
-      const uniqueSuffix = Math.floor(1000 + Math.random() * 9000);
-      const username = `${baseUsername}_${uniqueSuffix}`;
+      if (!user && decoded.email) {
+        const baseUsername = decoded.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '');
+        const uniqueSuffix = Math.floor(1000 + Math.random() * 9000);
+        const username = `${baseUsername}_${uniqueSuffix}`;
 
-      user = await usersRepository.createUser({
-        firebaseUid: decoded.uid,
-        email: decoded.email,
-        name: decoded.name || baseUsername,
-        username,
-        avatarUrl: decoded.picture || null,
-        timezone: DEFAULT_TIMEZONE,
-      });
+        user = await usersRepository.createUser({
+          firebaseUid: decoded.uid,
+          email: decoded.email,
+          name: decoded.name || baseUsername,
+          username,
+          avatarUrl: decoded.picture || null,
+          timezone: DEFAULT_TIMEZONE,
+        });
+      }
+
+      if (user) cacheUser(user);
     }
 
     if (!user) {

@@ -7,7 +7,7 @@
  *   - Image: framed by moss charcoal border (--color-avatar-border: #3A4532)
  *   - Initials: deep moss charcoal background (#2A3024) with radiant sage text (#A3B18A)
  */
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { cn } from '@/lib/cn';
 
 export type UserAvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
@@ -40,6 +40,10 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
 }) => {
   const [imageError, setImageError] = useState(false);
   const cfg = sizeClasses[size] || sizeClasses.md;
+
+  useEffect(() => {
+    setImageError(false);
+  }, [src]);
 
   const initial = (name || 'U').trim().charAt(0).toUpperCase() || 'U';
   const showImage = Boolean(src && !imageError);
