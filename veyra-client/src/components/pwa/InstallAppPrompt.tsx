@@ -2,7 +2,7 @@
  * InstallAppPrompt — Smart PWA installation banner capturing beforeinstallprompt event.
  */
 import React, { useState, useEffect } from 'react';
-import { Download, X, Smartphone, Sparkles } from 'lucide-react';
+import { Download, X, Sparkles } from 'lucide-react';
 import { GlassButton } from '@/components/glass/GlassButton';
 import { usePwa } from '@/lib/pwa';
 import { BrandLogo } from '@/components/common/BrandLogo';

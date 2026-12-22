@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { notificationsApi } from '../api/notificationsApi';
 import type { NotificationsListResponse } from '../types';
@@ -29,43 +29,61 @@ export function useNotifications(unreadOnly = false) {
     refetchInterval: 1000 * 20, // Check every 20 seconds for timely 9:30 PM reminder
   });
 
-  // Real-time Socket.IO listener for immediate notification popups
+  // Real-time Socket.IO listener deferred until after initial render to prioritize dashboard load
   useEffect(() => {
     if (!user?.id) return;
-    try {
-      const socket = getSocket();
-      const eventName = `notification:${user.id}`;
 
-      const handleRealtimeNotif = (notif: {
-        id?: string;
-        title: string;
-        body: string;
-        type?: string;
-        date?: string;
-      }) => {
-        const notifId = notif.id || `live_${Date.now()}`;
-        if (!sessionNotifiedIds.has(notifId)) {
-          sessionNotifiedIds.add(notifId);
-          showPopup({
-            id: notifId,
-            title: notif.title,
-            body: notif.body,
-            type: notif.type,
-            date: notif.date,
-          });
-          playNotificationChime();
-          sendBrowserPushNotification(notif.title, notif.body);
-          queryClient.invalidateQueries({ queryKey: ['notifications'] });
-        }
-      };
+    let activeSocket: ReturnType<typeof getSocket> | null = null;
+    const eventName = `notification:${user.id}`;
 
-      socket.on(eventName, handleRealtimeNotif);
-      return () => {
-        socket.off(eventName, handleRealtimeNotif);
-      };
-    } catch {
-      // Socket not available
-    }
+    const handleRealtimeNotif = (notif: {
+      id?: string;
+      title: string;
+      body: string;
+      type?: string;
+      date?: string;
+    }) => {
+      const notifId = notif.id || `live_${Date.now()}`;
+      if (!sessionNotifiedIds.has(notifId)) {
+        sessionNotifiedIds.add(notifId);
+        showPopup({
+          id: notifId,
+          title: notif.title,
+          body: notif.body,
+          type: notif.type,
+          date: notif.date,
+        });
+        playNotificationChime();
+        sendBrowserPushNotification(notif.title, notif.body);
+        queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      }
+    };
+
+    const connect = () => {
+      try {
+        activeSocket = getSocket();
+        activeSocket.on(eventName, handleRealtimeNotif);
+      } catch {
+        // Socket not available
+      }
+    };
+
+    const win = typeof window !== 'undefined' ? window : undefined;
+    const idleId =
+      win && 'requestIdleCallback' in win
+        ? win.requestIdleCallback(connect, { timeout: 1500 })
+        : undefined;
+    const timeoutId = idleId === undefined ? setTimeout(connect, 1000) : undefined;
+
+    return () => {
+      if (idleId !== undefined && win && 'cancelIdleCallback' in win) {
+        win.cancelIdleCallback(idleId);
+      }
+      if (timeoutId !== undefined) {
+        clearTimeout(timeoutId);
+      }
+      activeSocket?.off(eventName, handleRealtimeNotif);
+    };
   }, [user?.id, showPopup, queryClient]);
 
   // Watch query data for new unread notifications (e.g. 9:30 PM daily completion reminder)

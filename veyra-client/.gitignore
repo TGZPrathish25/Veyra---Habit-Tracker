@@ -6,10 +6,12 @@ node_modules/
 # Build Outputs
 dist/
 dist-ssr/
+dev-dist/
 build/
 out/
 *.local
 *.tsbuildinfo
+*.tgz
 
 # Environment Variables & Secrets
 .env*
@@ -31,14 +33,20 @@ out/
 # Testing & Coverage
 coverage/
 .nyc_output/
+playwright-report/
+test-results/
 
-# Logs
+# Logs & Firebase
 logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+.firebase/
 
 # Editor & IDE Configs
 .vscode/*

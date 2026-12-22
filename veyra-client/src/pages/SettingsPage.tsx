@@ -1,9 +1,10 @@
 /** Settings tabs — Account, Appearance, Privacy & Friends, Notifications (Corbel theme). */
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { AppShell } from '@/components/layout/AppShell';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { GlassButton } from '@/components/glass/GlassButton';
 import { GlassInput } from '@/components/glass/GlassInput';
+import { UserAvatar } from '@/components/common/UserAvatar';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { apiClient } from '@/lib/apiClient';
 import { firestoreService } from '@/lib/firestoreService';
@@ -34,6 +35,7 @@ export const SettingsPage: React.FC = () => {
   // Form states
   const [name, setName] = useState(user?.name || '');
   const [username, setUsername] = useState(user?.username || '');
+  const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || '');
   const [timezone, setTimezone] = useState(user?.timezone || 'Asia/Kolkata');
   const [friendVisibility, setFriendVisibility] = useState(settings?.friendVisibilityLevel ?? 2);
   const [leaderboardOptIn, setLeaderboardOptIn] = useState(settings?.leaderboardOptIn ?? true);
@@ -52,6 +54,7 @@ export const SettingsPage: React.FC = () => {
     if (user) {
       if (user.name) setName(user.name);
       if (user.username) setUsername(user.username);
+      if (user.avatarUrl !== undefined) setAvatarUrl(user.avatarUrl || '');
       if (user.timezone) setTimezone(user.timezone);
     }
   }, [user]);
@@ -80,13 +83,16 @@ export const SettingsPage: React.FC = () => {
     }
   }, [settings]);
 
+  const updateCallbacksRef = useRef({ updateUser, updateSettings });
+  updateCallbacksRef.current = { updateUser, updateSettings };
+
   // Fetch freshest profile & settings on mount
   useEffect(() => {
     apiClient
-      .get<{ data: { user?: { name?: string; username?: string; timezone?: string }; settings?: Record<string, unknown> } }>('/users/me')
+      .get<{ data: { user?: { name?: string; username?: string; avatarUrl?: string | null; timezone?: string }; settings?: Record<string, unknown> } }>('/users/me')
       .then((res) => {
-        if (res.data?.data?.user) updateUser(res.data.data.user);
-        if (res.data?.data?.settings) updateSettings(res.data.data.settings);
+        if (res.data?.data?.user) updateCallbacksRef.current.updateUser(res.data.data.user);
+        if (res.data?.data?.settings) updateCallbacksRef.current.updateSettings(res.data.data.settings);
       })
       .catch(() => {});
   }, []);
@@ -95,20 +101,21 @@ export const SettingsPage: React.FC = () => {
     e.preventDefault();
     setSaving(true);
     setMessage(null);
+    const normalizedAvatarUrl = avatarUrl.trim() || null;
     try {
       try {
-        const res = await apiClient.patch<{ data: { name: string; username: string; timezone: string } }>(
+        const res = await apiClient.patch<{ data: { name: string; username: string; avatarUrl: string | null; timezone: string } }>(
           '/users/me',
-          { name, username, timezone }
+          { name, username, avatarUrl: normalizedAvatarUrl, timezone }
         );
         if (res.data?.data) {
           updateUser(res.data.data);
         } else {
-          updateUser({ name, username, timezone });
+          updateUser({ name, username, avatarUrl: normalizedAvatarUrl, timezone });
         }
       } catch (apiErr) {
         console.warn('Server updateMe failed, falling back locally:', apiErr);
-        updateUser({ name, username, timezone });
+        updateUser({ name, username, avatarUrl: normalizedAvatarUrl, timezone });
       }
 
       const firestoreUid = auth?.currentUser?.uid || user?.firebaseUid || user?.id;
@@ -117,6 +124,7 @@ export const SettingsPage: React.FC = () => {
           uid: firestoreUid,
           name,
           username,
+          avatarUrl: normalizedAvatarUrl,
           timezone,
         }).catch((err) => console.warn('Firestore upsertUserProfile warning:', err));
       }
@@ -239,6 +247,45 @@ export const SettingsPage: React.FC = () => {
       <div className="glass p-6 md:p-8 rounded-2xl max-w-2xl">
         {activeTab === 'account' && (
           <form onSubmit={handleSaveAccount} className="space-y-5">
+            {/* Profile Picture Preview & URL */}
+            <div
+              className="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-xl border"
+              style={{
+                background: 'var(--color-surface-hover)',
+                borderColor: 'var(--color-border)',
+              }}
+            >
+              <UserAvatar
+                src={avatarUrl.trim() || null}
+                name={name || username || user?.email || 'User'}
+                size="2xl"
+              />
+              <div className="flex-1 w-full space-y-2">
+                <GlassInput
+                  label="Profile Picture URL"
+                  type="url"
+                  value={avatarUrl}
+                  onChange={(e) => setAvatarUrl(e.target.value)}
+                  placeholder="https://example.com/avatar.jpg"
+                />
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
+                    Leave blank to use your theme-adaptive initials avatar.
+                  </p>
+                  {avatarUrl.trim() && (
+                    <button
+                      type="button"
+                      onClick={() => setAvatarUrl('')}
+                      className="text-[11px] font-semibold hover:underline shrink-0"
+                      style={{ color: 'var(--color-danger)' }}
+                    >
+                      Remove Photo
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
             <GlassInput
               label="Display Name"
               value={name}

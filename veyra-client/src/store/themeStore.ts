@@ -6,6 +6,7 @@ export type Theme = 'light' | 'dark';
 interface ThemeState {
   theme: Theme;
   setTheme: (theme: Theme) => void;
+  toggleTheme: () => void;
 }
 
 const STORAGE_KEY = 'veyra-theme';
@@ -35,6 +36,14 @@ function applyTheme(theme: Theme) {
   }
   // light is the base — no class needed
 
+  // Sync mobile browser theme-color meta tag
+  if (typeof document !== 'undefined') {
+    const color = theme === 'dark' ? '#121210' : '#F7F7F5';
+    document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+      meta.setAttribute('content', color);
+    });
+  }
+
   // Persist
   try {
     localStorage.setItem(STORAGE_KEY, theme);
@@ -47,10 +56,15 @@ function applyTheme(theme: Theme) {
 const initialTheme = getSavedTheme();
 applyTheme(initialTheme);
 
-export const useThemeStore = create<ThemeState>((set) => ({
+export const useThemeStore = create<ThemeState>((set, get) => ({
   theme: initialTheme,
   setTheme: (theme) => {
     applyTheme(theme);
     set({ theme });
+  },
+  toggleTheme: () => {
+    const next: Theme = get().theme === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    set({ theme: next });
   },
 }));

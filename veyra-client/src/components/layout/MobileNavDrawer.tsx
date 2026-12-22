@@ -3,7 +3,7 @@
  * Provides instant access to all tabs (Weekly Plan, Monthly Goals, Calendar, History,
  * Challenges, Leaderboard, Settings, etc.) without altering desktop view.
  */
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   X,
@@ -22,7 +22,6 @@ import {
   LogOut,
   Flame,
   ChevronRight,
-  Sparkles,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
@@ -56,9 +55,12 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
   const navigate = useNavigate();
   const location = useLocation();
 
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   // Close drawer automatically on route change
   useEffect(() => {
-    onClose();
+    onCloseRef.current();
   }, [location.pathname]);
 
   // Handle escape key

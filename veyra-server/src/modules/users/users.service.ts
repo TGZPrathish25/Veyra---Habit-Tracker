@@ -4,6 +4,7 @@ import type { Prisma } from '@prisma/client';
 import { NotFoundError, ConflictError } from '../../lib/errors.js';
 import type { UpdateProfileInput, UpdateSettingsInput } from './users.validators.js';
 import type { UserDTO, SettingsDTO, UsernameAvailabilityDTO } from './users.types.js';
+import { invalidateUserAuthCache } from '../../middleware/authenticate.js';
 
 export class UsersService {
   async getMe(userId: string): Promise<{ user: UserDTO; settings: SettingsDTO | null }> {
@@ -59,6 +60,8 @@ export class UsersService {
       avatarUrl: input.avatarUrl !== undefined ? input.avatarUrl : existing.avatarUrl,
       timezone: input.timezone ?? existing.timezone,
     });
+
+    invalidateUserAuthCache(updated.firebaseUid, updated.id);
 
     return {
       id: updated.id,

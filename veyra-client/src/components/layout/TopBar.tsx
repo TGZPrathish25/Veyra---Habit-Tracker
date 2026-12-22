@@ -1,13 +1,13 @@
 /** TopBar — responsive app header with notification bell, streak badge, and user drawer. */
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, Flame, User as UserIcon, Menu } from 'lucide-react';
+import { Bell, Flame, Menu } from 'lucide-react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useStreaks } from '@/features/gamification';
 import { useNotifications, NotificationDrawer } from '@/features/notifications';
-import { cn } from '@/lib/cn';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { UserAvatar } from '@/components/common/UserAvatar';
+import { ThemeToggle } from '@/components/common/ThemeToggle';
 
 interface TopBarProps {
   onOpenMobileNav?: () => void;
@@ -53,8 +53,10 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenMobileNav }) => {
           </div>
         </div>
 
-        {/* Right: Notification Bell & Profile Avatar with Streak */}
+        {/* Right: Theme Toggle, Notification Bell & Profile Avatar with Streak */}
         <div className="flex items-center gap-2 sm:gap-2.5">
+          <ThemeToggle />
+
           {/* Notification Bell Button */}
           <button
             type="button"

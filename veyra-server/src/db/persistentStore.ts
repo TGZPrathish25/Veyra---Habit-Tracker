@@ -22,6 +22,9 @@ export interface StoredUser {
   timezone: string;
   xp: number;
   level: number;
+  currentStreak?: number;
+  longestStreak?: number;
+  streakFreezes?: number;
   createdAt: string;
   updatedAt: string;
 }

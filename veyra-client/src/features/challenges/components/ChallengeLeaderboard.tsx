@@ -1,6 +1,6 @@
 /** Leaderboard ranking table for challenge participants. */
 import React from 'react';
-import { Medal, Trophy, CheckCircle2, Zap } from 'lucide-react';
+import { Trophy, CheckCircle2, Zap } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import type { ChallengeParticipant } from '../types';

@@ -3,7 +3,7 @@ import React from 'react';
 import { GlassButton } from '@/components/glass/GlassButton';
 import { useFriendProgress } from '../hooks/useFriends';
 import { UserAvatar } from '@/components/common/UserAvatar';
-import { Shield, CheckCircle2, Clock, Flame, Zap, Award, X, Lock } from 'lucide-react';
+import { Shield, CheckCircle2, Clock, Flame, Award, X, Lock } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import type { PrivacyLevel } from '../types';
 
